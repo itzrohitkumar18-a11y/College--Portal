@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Database & Print Center - Govt. Polytechnic, Gonda</title>
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #002244;
+            --secondary: #0055A4;
+            --bg-light: #f0f4f8;
+            --text-dark: #222;
+            --border: #ccc;
+            --danger: #d93025;
+            --success: #107c41;
+            --warning: #f39c12;
+            --teal: #00796b;
+            --purple: #6a1b9a;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-light); color: var(--text-dark); margin: 0; padding: 0; }
+
+        /* PIN LOCK SCREEN */
+        #pin-screen {
+            position: fixed; inset: 0; background: linear-gradient(135deg, #001833 0%, #003366 100%);
+            display: flex; justify-content: center; align-items: center; z-index: 20000; padding: 20px;
+        }
+        .pin-card {
+            background: #fff; padding: 32px 28px; border-radius: 12px; width: 100%; max-width: 380px;
+            text-align: center; box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+        }
+        .pin-card i.lock-icon { font-size: 46px; color: var(--primary); margin-bottom: 12px; }
+        .pin-card h2 { margin: 0 0 6px 0; color: var(--primary); font-size: 20px; text-transform: uppercase; }
+        .pin-card p { margin: 0 0 18px 0; color: #555; font-size: 13px; font-weight: bold; }
+        .pin-card input {
+            width: 100%; padding: 13px; font-size: 22px; text-align: center; letter-spacing: 8px;
+            border: 2px solid var(--secondary); border-radius: 8px; font-weight: 900; outline: none; margin-bottom: 14px;
+        }
+        .pin-card button {
+            width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none;
+            border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s;
+        }
+        .pin-card button:hover { background: var(--secondary); }
+        #pin-error { color: var(--danger); font-size: 13px; font-weight: bold; margin-top: 10px; min-height: 18px; }
+
+        /* DATABASE LOADER */
+        #connecting-screen {
+            position: fixed; inset: 0; background: var(--primary); display: none;
+            flex-direction: column; justify-content: center; align-items: center;
+            z-index: 15000; color: #fff; text-align: center; padding: 20px;
+        }
+        .db-spinner {
+            border: 5px solid rgba(255,255,255,0.3); border-top: 5px solid #fff;
+            border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; margin-bottom: 20px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        #admin-dashboard { display: none; }
+
+        /* NAVBAR */
+        .navbar {
+            background: var(--primary); color: #fff; padding: 14px 25px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); flex-wrap: wrap; gap: 12px;
+        }
+        .navbar h1 { margin: 0; font-size: 20px; text-transform: uppercase; letter-spacing: 1px; }
+        .nav-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .deadline-box {
+            background: rgba(255,255,255,0.1); padding: 7px 12px; border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.3); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .deadline-box label { font-size: 12px; font-weight: bold; margin: 0; color:#fff; }
+        .deadline-box input { padding: 5px; border-radius: 4px; border: none; font-weight: bold; font-size: 12px; }
+        .deadline-box button { background: var(--warning); color: #000; border: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px; }
+        .deadline-box button:hover { background: #d68910; color: #fff; }
+        .lock-portal-btn { background: var(--danger); color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+        .lock-portal-btn:hover { background: #b71c1c; }
+
+        /* STATS STRIP */
+        .stats-strip {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 10px; padding: 12px 25px; background: #dce8f5; border-bottom: 1px solid #b8cde3;
+        }
+        .stat-box {
+            background: #fff; padding: 10px 14px; border-radius: 8px; border-left: 4px solid var(--secondary);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+        }
+        .stat-box .s-label { font-size: 11px; font-weight: bold; color: #555; text-transform: uppercase; }
+        .stat-box .s-val { font-size: 18px; font-weight: 900; color: var(--primary); margin-top: 2px; }
+
+        /* QUICK ENROLLMENT PRINT PANEL */
+        .quick-enrollment-panel {
+            margin: 15px 25px; background: #fff; border: 2px solid var(--secondary);
+            border-radius: 10px; padding: 18px 20px; box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+        }
+        .quick-enrollment-panel h3 {
+            margin: 0 0 12px 0; color: var(--primary); font-size: 16px; text-transform: uppercase;
+            display: flex; align-items: center; gap: 8px; border-bottom: 2px solid #e6f2ff; padding-bottom: 8px;
+        }
+        .enroll-search-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .enroll-search-row input {
+            flex: 1; min-width: 240px; padding: 12px 15px; font-size: 16px; font-weight: 900;
+            border: 2px solid var(--primary); border-radius: 6px; text-transform: uppercase; outline: none;
+        }
+        .enroll-search-row button {
+            padding: 12px 20px; border: none; border-radius: 6px; font-weight: bold;
+            font-size: 14px; cursor: pointer; color: #fff; background: var(--primary);
+        }
+        .enroll-search-row button:hover { background: var(--secondary); }
+        #quickEnrollError { color: var(--danger); font-weight: bold; font-size: 13px; margin-top: 8px; }
+
+        #quickStudentResult {
+            display: none; margin-top: 15px; padding: 15px; background: #f8fbff;
+            border: 1px solid #b8d4f0; border-radius: 8px;
+        }
+        .qs-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 15px; }
+        .qs-info { flex: 1; min-width: 240px; font-size: 13px; line-height: 1.7; }
+        .qs-info strong { color: var(--primary); }
+        .qs-docs-preview { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .qs-doc-thumb {
+            text-align: center; background: #fff; border: 1px solid #ccc; padding: 6px;
+            border-radius: 6px; cursor: pointer; width: 105px;
+        }
+        .qs-doc-thumb img { width: 90px; height: 70px; object-fit: contain; display: block; margin: 0 auto 4px auto; background: #f5f5f5; }
+        .qs-doc-thumb span { font-size: 10px; font-weight: 900; color: var(--primary); display: block; }
+        .qs-print-actions {
+            margin-top: 14px; padding-top: 12px; border-top: 1px dashed #aac4e0;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px;
+        }
+
+        /* BULK DOCUMENT PDF PANEL */
+        .bulk-doc-panel {
+            margin: 0 25px 15px 25px; background: #fff; border: 2px solid var(--purple);
+            border-radius: 10px; padding: 16px 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.07);
+        }
+        .bulk-doc-panel h3 {
+            margin: 0 0 12px 0; color: var(--purple); font-size: 16px; text-transform: uppercase;
+            border-bottom: 2px solid #f3e5f5; padding-bottom: 8px;
+        }
+        .bulk-controls-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .bulk-controls-row label { font-weight: bold; font-size: 13px; color: var(--primary); }
+        .bulk-controls-row select {
+            padding: 9px 12px; font-weight: bold; border: 2px solid var(--purple);
+            border-radius: 6px; font-size: 13px; min-width: 240px; max-width: 100%;
+        }
+
+        /* CONTROLS TOP */
+        .controls-top {
+            padding: 14px 25px; background: #fff; border-top: 2px solid var(--primary);
+            border-bottom: 2px solid var(--primary); display: flex;
+            justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+        }
+        .stats { font-weight: 900; color: var(--primary); font-size: 15px; background: #e6f2ff; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--secondary); }
+        .search-bar { flex: 1; min-width: 240px; display: flex; align-items: center; background: #f1f1f1; padding: 9px 14px; border-radius: 6px; border: 1px solid var(--border); }
+        .search-bar input { border: none; background: transparent; width: 100%; outline: none; font-size: 15px; margin-left: 10px; font-weight:bold; }
+        .missing-filter-select { padding: 9px 12px; border-radius: 6px; border: 1px solid var(--secondary); font-weight: bold; font-size: 13px; background: #fff; }
+        .refresh-btn { background: #f39c12; color: #fff; padding: 9px 18px; border: none; border-radius: 6px; font-weight: 900; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+        .refresh-btn:hover { background: #d68910; }
+
+        /* PRINT & EXCEL PANEL */
+        .print-panel { padding: 15px 25px; background: #e9ecef; border-bottom: 1px solid #ccc; }
+        .print-panel h3 { margin: 0 0 10px 0; color: var(--primary); font-size: 16px; text-transform: uppercase; }
+        .print-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+        .prt-btn {
+            background: var(--secondary); color: #fff; border: none; padding: 10px 12px; border-radius: 5px;
+            font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 13px; text-align: left;
+            white-space: normal; word-wrap: break-word; line-height: 1.35;
+        }
+        .prt-btn i { margin-right: 6px; }
+        .prt-btn:hover { background: var(--primary); transform: translateY(-1px); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .prt-btn.export { background: var(--success); } .prt-btn.export:hover { background: #0b5e31; }
+        .prt-btn.highlight { background: #8e44ad; } .prt-btn.highlight:hover { background: #732d91; }
+        .prt-btn.custom-excel { background: var(--teal); } .prt-btn.custom-excel:hover { background: #004d40; }
+        .prt-btn.doc-btn { background: #1565c0; } .prt-btn.doc-btn:hover { background: #0d47a1; }
+        .prt-btn.bulk-btn { background: var(--purple); } .prt-btn.bulk-btn:hover { background: #4a148c; }
+
+        #branchFilterDiv, #customExcelDiv {
+            display:none; margin-top:15px; padding:15px; background:#fff;
+            border:2px solid var(--secondary); border-radius:8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        #printBranchSelect, #customExcelBranchSelect {
+            padding:8px; font-weight:bold; border:1px solid #ccc; border-radius:4px;
+            margin-right:10px; margin-bottom: 8px; font-size:14px; min-width: 200px; max-width: 100%;
+        }
+        .col-select-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 8px; margin: 12px 0; padding: 12px; background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px;
+        }
+        .col-check-item {
+            display: flex; align-items: center; gap: 8px; background: #fff; padding: 8px 10px;
+            border: 1px solid #ccc; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold;
+            user-select: none; white-space: normal; word-wrap: break-word;
+        }
+        .col-check-item:hover { background: #e6f2ff; border-color: var(--secondary); }
+        .col-check-item input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--success); flex-shrink: 0; }
+
+        /* TABLE */
+        .table-container { padding: 18px 25px; overflow-x: auto; }
+        table#studentTable { width: 100%; border-collapse: collapse; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.1); white-space: nowrap; }
+        #studentTable th, #studentTable td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #ddd; font-size: 13px; }
+        #studentTable th { background: var(--primary); color: #fff; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; }
+        tr.branch-header-row { background-color: #0b2e59 !important; color: white !important; }
+        tr.branch-header-row td { font-size: 14px; font-weight: 900; text-align: left; padding-left: 18px; letter-spacing: 1.5px; text-transform: uppercase; border: none; }
+        #studentTable tr:hover { background-color: #f5f9ff; }
+        .thumb-img { width: 42px; height: 48px; border-radius: 4px; object-fit: cover; border: 2px solid #ccc; cursor: pointer; }
+        .action-btn { padding: 5px 8px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; margin: 2px; color: #fff; }
+        .edit-btn { background: #f39c12; }
+        .delete-btn { background: var(--danger); }
+        .print-ind-btn { background: #009688; }
+        .doc-ind-btn { background: #5e35b1; }
+        .addr-cell { max-width: 240px; white-space: normal; line-height: 1.4; font-size: 11px; word-wrap: break-word; overflow-wrap: break-word; }
+
+        /* MODALS */
+        #editModal, #imgPreviewModal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+            z-index: 2500; justify-content: center; align-items: center; padding: 20px;
+        }
+        .modal-content { background: #fff; width: 100%; max-width: 720px; border-radius: 8px; padding: 24px; position: relative; max-height: 90vh; overflow-y: auto; }
+        .modal-content h3 { margin-top: 0; color: var(--primary); border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+        .close-modal { position: absolute; top: 14px; right: 18px; font-size: 26px; cursor: pointer; color: #666; font-weight: bold; }
+        .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .edit-form-group { margin-bottom: 12px; min-width: 0; }
+        .edit-form-group label { display: block; font-weight: bold; font-size: 12px; color: #555; margin-bottom: 4px; }
+        .edit-form-group input, .edit-form-group select { width: 100%; max-width: 100%; padding: 9px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; text-transform: uppercase; font-weight: bold; }
+        .save-btn { background: var(--success); color: #fff; width: 100%; padding: 12px; border: none; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+
+        #imgPreviewBox { background: #fff; padding: 16px; border-radius: 10px; max-width: 92vw; max-height: 90vh; text-align: center; position: relative; }
+        #imgPreviewBox img { max-width: 85vw; max-height: 75vh; object-fit: contain; border: 2px solid #333; }
+        #imgPreviewTitle { font-weight: 900; color: var(--primary); margin-bottom: 10px; font-size: 15px; }
+
+        /* UNIVERSAL PRINT AREA (HIDDEN ON SCREEN) */
+        #universal-print-area { display: none; background: #fff; font-family: Arial, sans-serif; color: #000; }
+
+        /* 1-PAGE PRINT CARD STYLES */
+        .print-page {
+            width: 100%; max-width: 196mm; margin: 0 auto; padding: 6mm 8mm;
+            background: #fff; box-sizing: border-box;
+            page-break-after: always; break-after: page;
+            page-break-inside: avoid; break-inside: avoid;
+        }
+        .print-page:last-child { page-break-after: auto; break-after: auto; }
+
+        .p-heading {
+            text-align: center; border-bottom: 2.5px solid #000; padding-bottom: 5px;
+            margin: 0 0 10px 0; text-transform: uppercase; font-size: 17px; font-weight: 900;
+        }
+        .p-heading span { display: block; font-size: 12px; color: #333; margin-top: 2px; }
+
+        /* RECEIPT STYLES */
+        .pdf-photo-wrapper {
+            display: flex; justify-content: space-around; align-items: flex-end;
+            margin-bottom: 10px; background: #f9f9f9; padding: 6px; border: 1px solid #999; border-radius: 5px; gap: 8px;
+        }
+        .pdf-photo-wrapper img { height: 85px; max-width: 100%; border: 1.5px solid #000; object-fit: contain; background: #fff; }
+        .pdf-photo-wrapper .title { font-size: 10px; font-weight: 900; margin-top: 3px; text-align: center; }
+        .pdf-row { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; border-bottom: 1px dashed #bbb; padding-bottom: 2px; font-size: 12px; word-break: break-word; }
+        .pdf-label { font-weight: 900; color: #111; white-space: nowrap; }
+        .address-box { margin-top: 10px; padding: 10px 12px; border: 1px solid #999; background: #f9f9f9; border-radius: 5px; font-size: 12px; line-height: 1.5; word-break: break-word; }
+        .pdf-sub-table { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 12px; table-layout: fixed; }
+        .pdf-sub-table th, .pdf-sub-table td { border: 1px solid #444; padding: 3px 6px; text-align: left; font-size: 11px; font-weight: bold; white-space: normal; word-wrap: break-word; }
+        .pdf-sub-table th { background: #eee; }
+        .pdf-signatures { display: flex; justify-content: space-between; margin-top: 22px; padding: 0 20px; }
+        .pdf-signatures .sig { text-align: center; font-weight: bold; width: 150px; border-top: 2px solid #000; padding-top: 4px; font-size: 12px; }
+
+        /* 1 PAGE = 1 STUDENT (PHOTO + AADHAAR + ADMIT CARD) */
+        .doc-meta-bar {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px;
+            background: #f4f7fb; border: 1.5px solid #000; padding: 7px 10px;
+            border-radius: 5px; font-size: 12px; margin-bottom: 10px;
+        }
+        .doc-meta-bar div { word-break: break-word; }
+        .doc-top-split { display: flex; gap: 12px; align-items: stretch; margin-bottom: 10px; }
+        .doc-photo-box {
+            width: 36%; border: 1.5px solid #000; border-radius: 5px; padding: 6px;
+            text-align: center; background: #fff; display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .doc-photo-box img { max-width: 100%; max-height: 52mm; object-fit: contain; border: 1px solid #444; }
+        .doc-aadhaar-side {
+            width: 64%; border: 1.5px solid #000; border-radius: 5px; padding: 6px;
+            text-align: center; background: #fff; display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .doc-aadhaar-side img { max-width: 100%; max-height: 52mm; object-fit: contain; border: 1px solid #444; }
+        .doc-admit-full {
+            width: 100%; border: 1.5px solid #000; border-radius: 5px; padding: 8px;
+            text-align: center; background: #fff;
+        }
+        .doc-admit-full img { max-width: 100%; max-height: 150mm; object-fit: contain; border: 1px solid #444; }
+        .doc-box-title {
+            font-size: 11px; font-weight: 900; text-transform: uppercase;
+            background: #e9ecef; border-bottom: 1px solid #999; width: 100%;
+            padding: 3px 0; margin-bottom: 6px; text-align: center;
+        }
+
+        /* SINGLE DOCUMENT FULL PAGE PRINT (ONLY ADMIT CARD / ONLY AADHAAR / ONLY PHOTO) */
+        .single-doc-frame {
+            border: 2px solid #000; border-radius: 6px; padding: 10px; text-align: center;
+            min-height: 195mm; display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .single-doc-frame img { max-width: 100%; max-height: 185mm; object-fit: contain; }
+        .single-photo-frame img { max-width: 80mm; max-height: 100mm; object-fit: contain; border: 2px solid #000; padding: 4px; }
+
+        /* PHOTO SHEET GRID (BULK COMPACT OPTION) */
+        .photo-sheet-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+        }
+        .photo-sheet-card {
+            border: 1.5px solid #000; border-radius: 4px; padding: 6px; text-align: center;
+            page-break-inside: avoid; break-inside: avoid; font-size: 10px;
+        }
+        .photo-sheet-card img { width: 34mm; height: 42mm; object-fit: cover; border: 1px solid #333; margin-bottom: 4px; }
+        .photo-sheet-card .ps-name { font-weight: 900; font-size: 10.5px; word-break: break-word; }
+        .photo-sheet-card .ps-enr { font-weight: bold; color: #222; }
+
+        @page { size: A4; margin: 7mm; }
+
+        
+        .pin-designer-credit {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px dashed #ccc;
+            font-size: 12px;
+            color: #555;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+        }
+        .pin-designer-credit span {
+            color: var(--primary);
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+        .designer-footer {
+            text-align: center;
+            padding: 15px 20px;
+            margin-top: 20px;
+            background: var(--primary);
+            color: #d9e8f7;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            border-top: 3px solid var(--secondary);
+        }
+        .designer-footer strong {
+            color: #ffd166;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        @media print {
+            body { background: #fff !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
+            #pin-screen, #connecting-screen, #editModal, #imgPreviewModal { display: none !important; }
+
+            /* WHEN PRINTING TABLE */
+            body.print-table #universal-print-area { display: none !important; }
+            body.print-table .navbar,
+            body.print-table .stats-strip,
+            body.print-table .quick-enrollment-panel,
+            body.print-table .bulk-doc-panel,
+            body.print-table .controls-top,
+            body.print-table .print-panel { display: none !important; }
+            body.print-table .designer-footer {
+                display: block !important;
+                background: #fff !important;
+                color: #000 !important;
+                border-top: 1.5px solid #000 !important;
+                margin-top: 8px !important;
+                padding: 6px 0 !important;
+                font-size: 11px !important;
+            }
+            body.print-table .designer-footer strong { color: #000 !important; }
+            body.print-table #admin-dashboard { display: block !important; }
+            body.print-table .table-container { padding: 0 !important; margin: 0 !important; overflow: visible !important; width: 100% !important; }
+            body.print-table table#studentTable { border: 1px solid #000; width: 100% !important; max-width: 100% !important; font-size: 9.5px !important; white-space: normal !important; box-shadow: none !important; }
+            body.print-table #studentTable th, body.print-table #studentTable td {
+                border: 1px solid #000 !important; color: #000 !important; padding: 3px 4px !important;
+                white-space: normal !important; word-wrap: break-word !important; overflow-wrap: break-word !important; word-break: break-word !important;
+            }
+            body.print-table .thumb-img { width: 32px !important; height: 36px !important; }
+            body.print-table tr.branch-header-row td { background: #eee !important; color: #000 !important; text-align: center !important; font-size: 12px !important; border: 2px solid #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body.print-table #studentTable th { background: #eee !important; color: #000 !important; font-size: 9.5px !important; letter-spacing: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body.print-table .action-btn, body.print-table #studentTable th:last-child, body.print-table #studentTable td:last-child { display: none !important; }
+
+            body.print-basic td:nth-child(10), body.print-basic th:nth-child(10),
+            body.print-basic td:nth-child(11), body.print-basic th:nth-child(11),
+            body.print-basic td:nth-child(12), body.print-basic th:nth-child(12) { display: none !important; }
+            body.print-contact td:nth-child(2), body.print-contact th:nth-child(2),
+            body.print-contact td:nth-child(6), body.print-contact th:nth-child(6) { display: none !important; }
+            body.print-nophoto td:nth-child(2), body.print-nophoto th:nth-child(2) { display: none !important; }
+
+            /* WHEN PRINTING RECEIPTS / DOCS / BULK PDF */
+            body.print-universal #admin-dashboard { display: none !important; }
+            body.print-universal #universal-print-area { display: block !important; width: 100% !important; }
+            .print-page { padding: 3mm 4mm !important; max-width: 100% !important; }
+            .pdf-photo-wrapper, .pdf-sub-table th, .address-box, .doc-meta-bar, .doc-box-title {
+                -webkit-print-color-adjust: exact; print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. PIN LOCK SCREEN -->
+    <div id="pin-screen">
+        <div class="pin-card">
+            <i class="fas fa-shield-alt lock-icon"></i>
+            <h2>Master Portal Lock</h2>
+            <p>Govt. Polytechnic, Gonda</p>
+            <input type="password" id="pinInput" maxlength="6" placeholder="••••" inputmode="numeric" onkeydown="if(event.key==='Enter') verifyPin()">
+            <button onclick="verifyPin()"><i class="fas fa-unlock-alt"></i> Unlock Portal</button>
+            <div id="pin-error"></div>
+            <div class="pin-designer-credit"><i class="fas fa-laptop-code"></i> Designed By <span>Rohit Kumar</span></div>
+        </div>
+    </div>
+
+    <!-- 2. CONTINUOUS DATABASE LOADER -->
+    <div id="connecting-screen">
+        <div class="db-spinner"></div>
+        <h2 style="letter-spacing: 2px; margin: 0 0 8px 0;">CONNECTING TO MASTER DATABASE...</h2>
+        <p style="font-weight: bold; margin: 0;">Govt. Polytechnic, Gonda — Please wait until connected</p>
+    </div>
+
+    <!-- 3. MAIN ADMIN DASHBOARD -->
+    <div id="admin-dashboard">
+
+        <!-- NAVBAR -->
+        <div class="navbar">
+            <h1><i class="fas fa-database"></i> Master Database & Print Center</h1>
+            <div class="nav-right">
+                <div class="deadline-box">
+                    <label><i class="fas fa-clock"></i> Portal Deadline:</label>
+                    <input type="datetime-local" id="adminDeadlineInput">
+                    <button onclick="updateDeadline()"><i class="fas fa-save"></i> Update</button>
+                </div>
+                <button class="lock-portal-btn" onclick="lockPortal()"><i class="fas fa-lock"></i> Lock</button>
+            </div>
+        </div>
+
+        <!-- LIVE SUMMARY STATS -->
+        <div class="stats-strip">
+            <div class="stat-box"><div class="s-label">Total Students</div><div class="s-val" id="st-total">0</div></div>
+            <div class="stat-box" style="border-color:var(--success);"><div class="s-label">Photo Uploaded</div><div class="s-val" id="st-photo">0</div></div>
+            <div class="stat-box" style="border-color:var(--teal);"><div class="s-label">Aadhaar Uploaded</div><div class="s-val" id="st-aadhaar">0</div></div>
+            <div class="stat-box" style="border-color:var(--purple);"><div class="s-label">Admit Card Uploaded</div><div class="s-val" id="st-admit">0</div></div>
+            <div class="stat-box" style="border-color:var(--danger);"><div class="s-label">Missing Any Doc</div><div class="s-val" id="st-missing">0</div></div>
+        </div>
+
+        <!-- SECTION A: QUICK ENROLLMENT SEARCH & INDIVIDUAL PRINT CENTER -->
+        <div class="quick-enrollment-panel">
+            <h3><i class="fas fa-id-card"></i> Instant Enrollment Print Center (Receipt / Photo / Aadhaar / Admit Card)</h3>
+            <div class="enroll-search-row">
+                <input type="text" id="quickEnrollInput" list="enrollSuggestions" placeholder="Enter Enrollment Number (e.g. E24...) & Press Enter" onkeydown="if(event.key==='Enter') searchByEnrollment()">
+                <datalist id="enrollSuggestions"></datalist>
+                <button onclick="searchByEnrollment()"><i class="fas fa-search"></i> Find Student</button>
+                <button style="background:#666;" onclick="clearQuickSearch()"><i class="fas fa-times"></i> Clear</button>
+            </div>
+            <div id="quickEnrollError"></div>
+
+            <div id="quickStudentResult">
+                <div class="qs-header">
+                    <div class="qs-info" id="qsInfoBox"></div>
+                    <div class="qs-docs-preview">
+                        <div class="qs-doc-thumb" onclick="previewQuickDoc('photo')">
+                            <img id="qs-img-photo" src="" alt="Photo">
+                            <span>STUDENT PHOTO</span>
+                        </div>
+                        <div class="qs-doc-thumb" onclick="previewQuickDoc('aadhaar')">
+                            <img id="qs-img-aadhaar" src="" alt="Aadhaar">
+                            <span>AADHAAR CARD</span>
+                        </div>
+                        <div class="qs-doc-thumb" onclick="previewQuickDoc('admit')">
+                            <img id="qs-img-admit" src="" alt="Admit Card">
+                            <span>ADMIT CARD</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="qs-print-actions">
+                    <button class="prt-btn export" onclick="printQuickStudent('receipt')"><i class="fas fa-file-invoice"></i> Print Full Receipt (1 Page)</button>
+                    <button class="prt-btn bulk-btn" onclick="printQuickStudent('combined')"><i class="fas fa-layer-group"></i> Print Photo + Aadhaar + Admit (1 Page)</button>
+                    <button class="prt-btn doc-btn" onclick="printQuickStudent('admit')"><i class="fas fa-ticket-alt"></i> Print Only Admit Card</button>
+                    <button class="prt-btn doc-btn" style="background:#00838f;" onclick="printQuickStudent('aadhaar')"><i class="fas fa-address-card"></i> Print Only Aadhaar Card</button>
+                    <button class="prt-btn doc-btn" style="background:#2e7d32;" onclick="printQuickStudent('photo')"><i class="fas fa-user"></i> Print Only Photo</button>
+                    <button class="prt-btn" style="background:#f39c12;" onclick="editQuickStudent()"><i class="fas fa-edit"></i> Edit Student Details</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION B: BULK PDF PRINT CENTER (ALL STUDENTS & BRANCH-WISE) -->
+        <div class="bulk-doc-panel">
+            <h3><i class="fas fa-file-pdf"></i> Bulk PDF Center — Sabhi Students / Branch-Wise (1 Hi PDF Me Print & Save)</h3>
+            <div class="bulk-controls-row">
+                <label for="bulkBranchSelect"><i class="fas fa-code-branch"></i> Select Branch:</label>
+                <select id="bulkBranchSelect">
+                    <option value="">-- ALL BRANCHES (सभी छात्र) --</option>
+                    <option value="CIVIL ENGINEERING">Civil Engineering</option>
+                    <option value="CIVIL ENGINEERING [LATERAL ENTRY]">Civil Engg. [Lateral Entry]</option>
+                    <option value="ELECTRICAL ENGINEERING">Electrical Engineering</option>
+                    <option value="ELECTRICAL ENGINEERING [LATERAL ENTRY]">Electrical Engg. [Lateral Entry]</option>
+                    <option value="ELECTRICAL ENGINEERING (INDUSTRIAL CONTROL)">Electrical Engg. (Industrial Control)</option>
+                    <option value="ELECTRICAL ENGINEERING (INDUSTRIAL CONTROL) [LATERAL ENTRY]">Electrical Engg. (IC) [Lateral Entry]</option>
+                    <option value="MECHANICAL ENGINEERING">Mechanical Engineering</option>
+                    <option value="MECHANICAL ENGINEERING [LATERAL ENTRY]">Mechanical Engg. [Lateral Entry]</option>
+                    <option value="ELECTRONICS ENGINEERING">Electronics Engineering</option>
+                    <option value="ELECTRONICS ENGINEERING [LATERAL ENTRY]">Electronics Engg. [Lateral Entry]</option>
+                </select>
+            </div>
+            <div class="print-grid">
+                <button class="prt-btn bulk-btn" onclick="printBulkPDF('receipt')"><i class="fas fa-file-invoice"></i> Bulk 1: Receipts (1 Student / Page)</button>
+                <button class="prt-btn bulk-btn" style="background:#4a148c;" onclick="printBulkPDF('combined')"><i class="fas fa-layer-group"></i> Bulk 2: Photo + Aadhaar + Admit (1 Page / Student)</button>
+                <button class="prt-btn doc-btn" onclick="printBulkPDF('admit')"><i class="fas fa-ticket-alt"></i> Bulk 3: All Admit Cards (1 PDF)</button>
+                <button class="prt-btn doc-btn" style="background:#00838f;" onclick="printBulkPDF('aadhaar')"><i class="fas fa-address-card"></i> Bulk 4: All Aadhaar Cards (1 PDF)</button>
+                <button class="prt-btn doc-btn" style="background:#2e7d32;" onclick="printBulkPDF('photo')"><i class="fas fa-user"></i> Bulk 5: All Photos (1 Student / Page)</button>
+                <button class="prt-btn doc-btn" style="background:#1b5e20;" onclick="printBulkPDF('photosheet')"><i class="fas fa-th"></i> Bulk 6: All Photos (Grid Sheet PDF)</button>
+            </div>
+        </div>
+
+        <!-- SECTION C: MASTER TABLE CONTROLS -->
+        <div class="controls-top">
+            <div class="stats" id="totalCount"><i class="fas fa-users"></i> Total Records: 0</div>
+
+            <div class="search-bar">
+                <i class="fas fa-search" style="color:#888;"></i>
+                <input type="text" id="searchInput" placeholder="Search Enrollment, Name, Branch or Aadhaar..." onkeyup="filterTable()">
+            </div>
+
+            <select id="missingDocFilter" class="missing-filter-select" onchange="filterTable()">
+                <option value="all">Filter: All Students</option>
+                <option value="missing_any">Missing Any Document</option>
+                <option value="missing_photo">Missing Photo</option>
+                <option value="missing_aadhaar">Missing Aadhaar</option>
+                <option value="missing_admit">Missing Admit Card</option>
+            </select>
+
+            <button class="refresh-btn" onclick="fetchData()">
+                <i class="fas fa-sync-alt"></i> Refresh Data
+            </button>
+        </div>
+
+        <!-- SECTION D: ALL REPORT GENERATION & EXCEL OPTIONS -->
+        <div class="print-panel">
+            <h3><i class="fas fa-print"></i> Master Table Reports & Excel Export Options</h3>
+            <div class="print-grid">
+                <button class="prt-btn" onclick="triggerTablePrint('basic')"><i class="fas fa-id-badge"></i> Print 1: Table (Photo + Basic)</button>
+                <button class="prt-btn" onclick="triggerTablePrint('contact')"><i class="fas fa-phone"></i> Print 2: Table (Contact List)</button>
+                <button class="prt-btn" onclick="triggerTablePrint('signature')"><i class="fas fa-pen-nib"></i> Print 3: Table (Signature Sheet)</button>
+                <button class="prt-btn" onclick="triggerTablePrint('nophoto')"><i class="fas fa-list"></i> Print 4: Table (Full No Photo)</button>
+                <button class="prt-btn" onclick="showBranchFilter('photo', 'print')"><i class="fas fa-filter"></i> Print 5: Table (Branch - Photo)</button>
+                <button class="prt-btn" onclick="showBranchFilter('nophoto', 'print')"><i class="fas fa-filter"></i> Print 6: Table (Branch - No Photo)</button>
+                <button class="prt-btn highlight" onclick="showBranchFilter('full', 'print')"><i class="fas fa-id-card"></i> Print 7: Table (Branch - Full Data)</button>
+                <button class="prt-btn" onclick="printAllStudentsData()" style="background:#8e44ad;"><i class="fas fa-file-pdf"></i> Print 8: All Students (Full Receipts)</button>
+
+                <button class="prt-btn export" onclick="exportExcelAll()"><i class="fas fa-file-excel"></i> Export 9: Excel (ALL DATA)</button>
+                <button class="prt-btn export" onclick="showBranchFilter('excel', 'excel')" style="background:#0b5e31;"><i class="fas fa-file-excel"></i> Export 10: Excel (BRANCH-WISE)</button>
+                <button class="prt-btn custom-excel" onclick="openCustomExcelPanel('all')"><i class="fas fa-tasks"></i> Export 11: Custom Excel (Select Fields)</button>
+                <button class="prt-btn custom-excel" onclick="openCustomExcelPanel('branch')" style="background:#004d40;"><i class="fas fa-filter"></i> Export 12: Custom Excel (Branch-Wise)</button>
+            </div>
+
+            <!-- BRANCH FILTER BOX -->
+            <div id="branchFilterDiv">
+                <h4 style="margin-top:0; color:var(--primary);"><i class="fas fa-check-circle"></i> Select Branch</h4>
+                <select id="printBranchSelect">
+                    <option value="">-- All Branches (सम्पूर्ण डेटा) --</option>
+                    <option value="CIVIL ENGINEERING">Civil Engineering</option>
+                    <option value="CIVIL ENGINEERING [LATERAL ENTRY]">Civil Engg. [Lateral Entry]</option>
+                    <option value="ELECTRICAL ENGINEERING">Electrical Engineering</option>
+                    <option value="ELECTRICAL ENGINEERING [LATERAL ENTRY]">Electrical Engg. [Lateral Entry]</option>
+                    <option value="ELECTRICAL ENGINEERING (INDUSTRIAL CONTROL)">Electrical Engg. (Industrial Control)</option>
+                    <option value="ELECTRICAL ENGINEERING (INDUSTRIAL CONTROL) [LATERAL ENTRY]">Electrical Engg. (IC) [Lateral Entry]</option>
+                    <option value="MECHANICAL ENGINEERING">Mechanical Engineering</option>
+                    <option value="MECHANICAL ENGINEERING [LATERAL ENTRY]">Mechanical Engg. [Lateral Entry]</option>
+                    <option value="ELECTRONICS ENGINEERING">Electronics Engineering</option>
+                    <option value="ELECTRONICS ENGINEERING [LATERAL ENTRY]">Electronics Engg. [Lateral Entry]</option>
+                </select>
+                <button class="prt-btn" id="proceedActionBtn" style="background:var(--success); margin-left:10px; padding:9px 20px;"><i class="fas fa-play"></i> Proceed</button>
+                <button class="prt-btn" style="background:var(--danger); margin-left:5px;" onclick="document.getElementById('branchFilterDiv').style.display='none'">Cancel</button>
+            </div>
+
+            <!-- CUSTOM EXCEL FIELD SELECTOR PANEL -->
+            <div id="customExcelDiv">
+                <h4 id="customExcelTitle" style="margin-top:0; color:var(--primary);"><i class="fas fa-file-excel"></i> Select Columns to Export in Excel</h4>
+
+                <div id="customExcelBranchBox" style="display:none; margin-bottom:10px;">
+                    <label style="font-weight:bold; font-size:13px; color:var(--primary); display:block; margin-bottom:5px;">Select Branch:</label>
+                    <select id="customExcelBranchSelect">
+                        <option value="">-- All Branches (सम्पूर्ण डेटा) --</option>
+                        <option value="CIVIL ENGINEERING">Civil Engineering</option>
+                        <option value="CIVIL ENGINEERING [LATERAL ENTRY]">Civil Engg. [Lateral Entry]</option>
+                        <option value="ELECTRICAL ENGINEERING">Electrical Engineering</option>
+                        <option value="ELECTRICAL ENGINEERING [LATERAL ENTRY]">Electrical Engg. [Lateral Entry]</option>
+                        <option value="ELECTRICAL ENGINEERING (INDUSTRIAL CONTROL)">Electrical Engg. (Industrial Control)</option>
+                        <option value="ELECTRICAL ENGINEERING (INDUSTRIAL CONTROL) [LATERAL ENTRY]">Electrical Engg. (IC) [Lateral Entry]</option>
+                        <option value="MECHANICAL ENGINEERING">Mechanical Engineering</option>
+                        <option value="MECHANICAL ENGINEERING [LATERAL ENTRY]">Mechanical Engg. [Lateral Entry]</option>
+                        <option value="ELECTRONICS ENGINEERING">Electronics Engineering</option>
+                        <option value="ELECTRONICS ENGINEERING [LATERAL ENTRY]">Electronics Engg. [Lateral Entry]</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom:8px; display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="prt-btn" style="background:var(--primary); padding:6px 12px; font-size:12px;" onclick="toggleAllCustomCols(true)"><i class="fas fa-check-double"></i> Select All</button>
+                    <button type="button" class="prt-btn" style="background:#666; padding:6px 12px; font-size:12px;" onclick="toggleAllCustomCols(false)"><i class="fas fa-times"></i> Unselect All</button>
+                </div>
+
+                <div class="col-select-grid" id="customColCheckboxes">
+                    <label class="col-check-item"><input type="checkbox" value="sno" checked> S.No</label>
+                    <label class="col-check-item"><input type="checkbox" value="enrollmentNo" checked> Enrollment No</label>
+                    <label class="col-check-item"><input type="checkbox" value="aadhaar"> Aadhaar Number</label>
+                    <label class="col-check-item"><input type="checkbox" value="studentName" checked> Student Name</label>
+                    <label class="col-check-item"><input type="checkbox" value="gender"> Gender</label>
+                    <label class="col-check-item"><input type="checkbox" value="branch" checked> Branch</label>
+                    <label class="col-check-item"><input type="checkbox" value="fatherName"> Father's Name</label>
+                    <label class="col-check-item"><input type="checkbox" value="motherName"> Mother's Name</label>
+                    <label class="col-check-item"><input type="checkbox" value="dob"> DOB</label>
+                    <label class="col-check-item"><input type="checkbox" value="mobile"> Mobile</label>
+                    <label class="col-check-item"><input type="checkbox" value="email"> Email</label>
+                    <label class="col-check-item"><input type="checkbox" value="fullAddress"> Full Address</label>
+                    <label class="col-check-item"><input type="checkbox" value="village"> Village / Locality</label>
+                    <label class="col-check-item"><input type="checkbox" value="postOffice"> Post Office</label>
+                    <label class="col-check-item"><input type="checkbox" value="block"> Block</label>
+                    <label class="col-check-item"><input type="checkbox" value="tehsil"> Tehsil</label>
+                    <label class="col-check-item"><input type="checkbox" value="district"> District</label>
+                    <label class="col-check-item"><input type="checkbox" value="state"> State</label>
+                    <label class="col-check-item"><input type="checkbox" value="pincode"> Pincode</label>
+                    <label class="col-check-item"><input type="checkbox" value="sub1"> Subject 1</label>
+                    <label class="col-check-item"><input type="checkbox" value="sub2"> Subject 2</label>
+                    <label class="col-check-item"><input type="checkbox" value="sub3"> Subject 3</label>
+                    <label class="col-check-item"><input type="checkbox" value="sub4"> Subject 4</label>
+                    <label class="col-check-item"><input type="checkbox" value="sub5"> Subject 5</label>
+                    <label class="col-check-item"><input type="checkbox" value="timestamp"> Timestamp</label>
+                </div>
+
+                <button class="prt-btn export" onclick="executeCustomExcel()" style="padding:9px 20px;"><i class="fas fa-file-excel"></i> Download Custom Excel</button>
+                <button class="prt-btn" style="background:var(--danger); margin-left:5px;" onclick="document.getElementById('customExcelDiv').style.display='none'">Cancel</button>
+            </div>
+        </div>
+
+        <!-- MASTER STUDENT TABLE -->
+        <div class="table-container">
+            <table id="studentTable">
+                <thead>
+                    <tr>
+                        <th>S.No</th>
+                        <th>Photo</th>
+                        <th>Enrollment No</th>
+                        <th>Aadhaar</th>
+                        <th>Student Name</th>
+                        <th>Parents Name</th>
+                        <th>Gender</th>
+                        <th>Branch</th>
+                        <th>DOB</th>
+                        <th>Contact (Mob/Email)</th>
+                        <th>Full Address</th>
+                        <th class="sig-col" style="display:none;">Signature</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr><td colspan="13" style="text-align:center; font-weight:bold;">Loading Database...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <!-- FOOTER -->
+        <footer class="designer-footer">
+            <i class="fas fa-laptop-code"></i> Designed By <strong>Rohit Kumar</strong>
+        </footer>
+    </div>
+
+    <!-- EDIT MODAL -->
+    <div id="editModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeEditModal()">&times;</span>
+            <h3><i class="fas fa-edit"></i> Edit Student Record</h3>
+            <input type="hidden" id="edit-enrollKey">
+
+            <div class="edit-grid">
+                <div class="edit-form-group"><label>Enrollment Number</label><input type="text" id="edit-enroll" readonly></div>
+                <div class="edit-form-group">
+                    <label>Branch (Select Correct Branch)</label>
+                    <select id="edit-branch">
+                        <option value="322 - CIVIL ENGINEERING">322 - CIVIL ENGINEERING</option>
+                        <option value="375 - CIVIL ENGINEERING [LATERAL ENTRY]">375 - CIVIL ENGG. [LATERAL ENTRY]</option>
+                        <option value="328 - ELECTRICAL ENGINEERING">328 - ELECTRICAL ENGINEERING</option>
+                        <option value="378 - ELECTRICAL ENGINEERING [LATERAL ENTRY]">378 - ELECTRICAL ENGG. [LATERAL ENTRY]</option>
+                        <option value="329 - ELECTRICAL ENGINEERING (INDUSTRIAL CONTROL)">329 - ELECTRICAL ENGG. (IC)</option>
+                        <option value="379 - ELECTRICAL ENGINEERING (INDUSTRIAL CONTROL) [LATERAL ENTRY]">379 - ELECTRICAL ENGG. (IC) [LATERAL ENTRY]</option>
+                        <option value="367 - MECHANICAL ENGINEERING">367 - MECHANICAL ENGINEERING</option>
+                        <option value="395 - MECHANICAL ENGINEERING [LATERAL ENTRY]">395 - MECHANICAL ENGG. [LATERAL ENTRY]</option>
+                        <option value="330 - ELECTRONICS ENGINEERING">330 - ELECTRONICS ENGINEERING</option>
+                        <option value="380 - ELECTRONICS ENGINEERING [LATERAL ENTRY]">380 - ELECTRONICS ENGG. [LATERAL ENTRY]</option>
+                    </select>
+                </div>
+
+                <div class="edit-form-group"><label>Aadhaar Number</label><input type="text" id="edit-aadhaar" maxlength="12"></div>
+                <div class="edit-form-group"><label>Student Name</label><input type="text" id="edit-name"></div>
+
+                <div class="edit-form-group">
+                    <label>Gender</label>
+                    <select id="edit-gender">
+                        <option value="MALE">MALE</option>
+                        <option value="FEMALE">FEMALE</option>
+                        <option value="OTHER">OTHER</option>
+                    </select>
+                </div>
+
+                <div class="edit-form-group"><label>Date of Birth (DD/MM/YYYY)</label><input type="text" id="edit-dob" placeholder="DD/MM/YYYY"></div>
+                <div class="edit-form-group"><label>Father's Name</label><input type="text" id="edit-father"></div>
+                <div class="edit-form-group"><label>Mother's Name</label><input type="text" id="edit-mother"></div>
+                <div class="edit-form-group"><label>Mobile</label><input type="text" id="edit-mobile" maxlength="10"></div>
+                <div class="edit-form-group"><label>Email ID</label><input type="text" id="edit-email"></div>
+            </div>
+
+            <h4 style="margin-bottom:5px; color:var(--primary); border-bottom:1px solid #ccc;">Address Details</h4>
+            <div class="edit-grid">
+                <div class="edit-form-group"><label>Village / Locality</label><input type="text" id="edit-village"></div>
+                <div class="edit-form-group"><label>Post Office</label><input type="text" id="edit-po"></div>
+                <div class="edit-form-group"><label>Block</label><input type="text" id="edit-block"></div>
+                <div class="edit-form-group"><label>Tehsil</label><input type="text" id="edit-tehsil"></div>
+                <div class="edit-form-group"><label>District</label><input type="text" id="edit-dist"></div>
+                <div class="edit-form-group"><label>State</label><input type="text" id="edit-state"></div>
+                <div class="edit-form-group"><label>Pincode</label><input type="text" id="edit-pin" maxlength="6"></div>
+            </div>
+
+            <h4 style="margin-bottom:5px; color:var(--primary); border-bottom:1px solid #ccc;">Subjects</h4>
+            <div class="edit-grid">
+                <div class="edit-form-group"><input type="text" id="edit-s1" placeholder="Subject 1"></div>
+                <div class="edit-form-group"><input type="text" id="edit-s2" placeholder="Subject 2"></div>
+                <div class="edit-form-group"><input type="text" id="edit-s3" placeholder="Subject 3"></div>
+                <div class="edit-form-group"><input type="text" id="edit-s4" placeholder="Subject 4"></div>
+                <div class="edit-form-group"><input type="text" id="edit-s5" placeholder="Subject 5"></div>
+            </div>
+
+            <button class="save-btn" onclick="saveEditedData()"><i class="fas fa-save"></i> Save Updates</button>
+        </div>
+    </div>
+
+    <!-- IMAGE PREVIEW MODAL -->
+    <div id="imgPreviewModal" onclick="if(event.target.id==='imgPreviewModal') closeImgPreview()">
+        <div id="imgPreviewBox">
+            <span class="close-modal" onclick="closeImgPreview()" style="top:8px; right:14px;">&times;</span>
+            <div id="imgPreviewTitle">Document Preview</div>
+            <img id="imgPreviewEl" src="" alt="Preview">
+        </div>
+    </div>
+
+    <!-- UNIVERSAL PRINT CONTAINER (RECEIPTS / 1-PAGE DOCS / ADMIT / AADHAAR / PHOTO / BULK PDF) -->
+    <div id="universal-print-area"></div>
+
+    <!-- Firebase SDK & Full Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, onValue, remove, update, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const PORTAL_PIN = "2209";
+        let isUnlocked = false;
+        let isDbConnected = false;
+        let isDataLoaded = false;
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBdBTQXHxf-jWMIvXMJjqlR1OMw8gqMDmA",
+            authDomain: "my-collage-portal.firebaseapp.com",
+            databaseURL: "https://my-collage-portal-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "my-collage-portal",
+            storageBucket: "my-collage-portal.firebasestorage.app",
+            messagingSenderId: "210151674912"
+        };
+
+        let database;
+        let studentsData = {};
+        let sortedStudentsArray = [];
+        let activeQuickStudentKey = null;
+        let currentPrintMode = "";
+        let currentActionType = "";
+        let customExcelMode = "all";
+        let isListenersAttached = false;
+
+        function syncScreenVisibility() {
+            const pinEl = document.getElementById('pin-screen');
+            const loadEl = document.getElementById('connecting-screen');
+            const dashEl = document.getElementById('admin-dashboard');
+
+            if (!isUnlocked) {
+                pinEl.style.display = 'flex';
+                loadEl.style.display = 'none';
+                dashEl.style.display = 'none';
+            } else if (!isDbConnected || !isDataLoaded) {
+                pinEl.style.display = 'none';
+                loadEl.style.display = 'flex';
+                dashEl.style.display = 'none';
+            } else {
+                pinEl.style.display = 'none';
+                loadEl.style.display = 'none';
+                dashEl.style.display = 'block';
+            }
+        }
+
+        window.verifyPin = function() {
+            const val = document.getElementById('pinInput').value.trim();
+            if (val === PORTAL_PIN) {
+                isUnlocked = true;
+                document.getElementById('pin-error').innerText = "";
+                document.getElementById('pinInput').value = "";
+                syncScreenVisibility();
+                initFirebaseConnection();
+            } else {
+                document.getElementById('pin-error').innerText = "Galat PIN! Kripya sahi PIN dalein.";
+                document.getElementById('pinInput').value = "";
+                document.getElementById('pinInput').focus();
+            }
+        };
+
+        window.lockPortal = function() {
+            isUnlocked = false;
+            syncScreenVisibility();
+            document.getElementById('pinInput').focus();
+        };
+
+        function initFirebaseConnection() {
+            if (isListenersAttached) return;
+            isListenersAttached = true;
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                database = getDatabase(app);
+
+                const connectedRef = ref(database, '.info/connected');
+                onValue(connectedRef, (connSnap) => {
+                    isDbConnected = (connSnap.val() === true);
+                    if (isDbConnected) {
+                        const settingsRef = ref(database, 'portalSettings/deadline');
+                        onValue(settingsRef, (snapshot) => {
+                            let deadlineStr = snapshot.exists() ? snapshot.val() : "2027-12-31T23:59:00";
+                            document.getElementById('adminDeadlineInput').value = deadlineStr;
+                        });
+                        if (!isDataLoaded) {
+                            fetchData();
+                        }
+                    }
+                    syncScreenVisibility();
+                });
+            } catch (e) {
+                isDbConnected = false;
+                syncScreenVisibility();
+            }
+        }
+
+        window.updateDeadline = function() {
+            let val = document.getElementById('adminDeadlineInput').value;
+            if (!val) { alert("Please select a date and time!"); return; }
+            set(ref(database, 'portalSettings/deadline'), val).then(() => {
+                alert("Deadline Updated Successfully!");
+            });
+        };
+
+        function formatDobStrict(dobStr) {
+            if (!dobStr || dobStr === "N/A") return "N/A";
+            let parts = [];
+            if (dobStr.includes("-")) parts = dobStr.split("-");
+            else if (dobStr.includes("/")) parts = dobStr.split("/");
+            else return dobStr;
+            if (parts.length !== 3) return dobStr;
+
+            let day, month, year;
+            if (parts[0].length === 4) { year = parts[0]; month = parts[1]; day = parts[2]; }
+            else { day = parts[0]; month = parts[1]; year = parts[2]; }
+
+            day = day.toString().padStart(2, '0');
+            month = month.toString().padStart(2, '0');
+            return `${day}/${month}/${year}`;
+        }
+
+        function formatAadhaar(aad) {
+            if (!aad || aad === "N/A") return "N/A";
+            let s = aad.toString().replace(/\s+/g, '');
+            return s.length === 12 ? `${s.substring(0,4)} ${s.substring(4,8)} ${s.substring(8,12)}` : aad;
+        }
+
+        function getParsedAddress(student) {
+            let v = "N/A", po = "N/A", blk = "N/A", teh = "N/A", dist = "N/A", st = "N/A", pin = "N/A", full = student.address || "N/A";
+            if (student.village) {
+                v = student.village; po = student.postOffice || "N/A"; blk = student.block || "N/A";
+                teh = student.tehsil || "N/A"; dist = student.district || "N/A";
+                st = student.state || "N/A"; pin = student.pincode || "N/A";
+            } else if (full !== "N/A") {
+                try {
+                    let parts = full.split(',');
+                    if (parts.length >= 6) {
+                        v = parts[0] ? parts[0].trim() : "N/A";
+                        po = parts[1] ? parts[1].replace('PO:', '').trim() : "N/A";
+                        blk = parts[2] ? parts[2].replace('Block:', '').trim() : "N/A";
+                        teh = parts[3] ? parts[3].replace('Tehsil:', '').trim() : "N/A";
+                        dist = parts[4] ? parts[4].replace('Dist:', '').trim() : "N/A";
+                        let statePin = parts[5] ? parts[5].split('-') : [];
+                        st = statePin[0] ? statePin[0].trim() : "N/A";
+                        pin = statePin[1] ? statePin[1].trim() : "N/A";
+                    } else { v = full; }
+                } catch (e) { v = full; }
+            }
+            return { v, po, blk, teh, dist, st, pin, full };
+        }
+
+        function hasValidImg(src) {
+            return Boolean(src && typeof src === 'string' && src.trim().length > 10);
+        }
+
+        // --- FETCH DATA FROM FIREBASE ---
+        window.fetchData = function() {
+            document.getElementById('tableBody').innerHTML = '<tr><td colspan="13" style="text-align:center; font-weight:bold;">Refreshing Database...</td></tr>';
+            const studentsRef = ref(database, 'students');
+            onValue(studentsRef, (snapshot) => {
+                const tbody = document.getElementById('tableBody');
+                const datalist = document.getElementById('enrollSuggestions');
+                tbody.innerHTML = '';
+                datalist.innerHTML = '';
+                sortedStudentsArray = [];
+                studentsData = {};
+
+                let countPhoto = 0, countAadhaar = 0, countAdmit = 0, countMissing = 0;
+
+                if (snapshot.exists()) {
+                    studentsData = snapshot.val();
+                    for (let key in studentsData) {
+                        sortedStudentsArray.push({ key: key, ...studentsData[key] });
+                    }
+
+                    sortedStudentsArray.sort((a, b) => {
+                        let brA = a.branch || ""; let brB = b.branch || "";
+                        if (brA === brB) {
+                            let enA = a.enrollmentNo ? a.enrollmentNo.toString() : "";
+                            let enB = b.enrollmentNo ? b.enrollmentNo.toString() : "";
+                            return enA.localeCompare(enB);
+                        }
+                        return brA.localeCompare(brB);
+                    });
+
+                    let currentBranch = "";
+                    let sno = 1;
+                    let totalCounter = 0;
+
+                    sortedStudentsArray.forEach(student => {
+                        // Datalist suggestion
+                        let opt = document.createElement('option');
+                        opt.value = student.enrollmentNo || "";
+                        opt.label = `${student.studentName || ""} (${student.branch || ""})`;
+                        datalist.appendChild(opt);
+
+                        // Stats
+                        let hp = hasValidImg(student.studentPhoto);
+                        let ha = hasValidImg(student.aadhaarPhoto);
+                        let hd = hasValidImg(student.admitCardPhoto);
+                        if (hp) countPhoto++;
+                        if (ha) countAadhaar++;
+                        if (hd) countAdmit++;
+                        if (!hp || !ha || !hd) countMissing++;
+
+                        if (student.branch !== currentBranch) {
+                            currentBranch = student.branch;
+                            sno = 1;
+                            let branchHeaderTr = document.createElement('tr');
+                            branchHeaderTr.className = "branch-header-row";
+                            branchHeaderTr.innerHTML = `<td colspan="13"><i class="fas fa-graduation-cap"></i> BRANCH: ${currentBranch || "UNKNOWN"}</td>`;
+                            tbody.appendChild(branchHeaderTr);
+                        }
+
+                        let tr = document.createElement('tr');
+                        tr.dataset.hasPhoto = hp ? "1" : "0";
+                        tr.dataset.hasAadhaar = ha ? "1" : "0";
+                        tr.dataset.hasAdmit = hd ? "1" : "0";
+
+                        let dobFmt = formatDobStrict(student.dob);
+                        let photoSrc = hp ? student.studentPhoto : 'https://via.placeholder.com/50?text=No+Img';
+                        let fmtAadhaar = formatAadhaar(student.aadhaar);
+                        let addrObj = getParsedAddress(student);
+                        let displayAddr = addrObj.v !== "N/A" ? `${addrObj.v}, ${addrObj.teh}, ${addrObj.dist} - ${addrObj.pin}` : addrObj.full;
+
+                        tr.innerHTML = `
+                            <td><b>${sno}</b></td>
+                            <td><img src="${photoSrc}" class="thumb-img" title="Click to Zoom" onclick="openImgPreview('${student.key}', 'photo')"></td>
+                            <td style="font-weight:900; color:var(--primary);">${student.enrollmentNo}</td>
+                            <td style="font-family:monospace; font-size:13px; font-weight:bold;">${fmtAadhaar}</td>
+                            <td style="font-weight:900;">${student.studentName}</td>
+                            <td><span style="color:#0055A4;font-weight:bold;">F:</span> ${student.fatherName}<br><span style="color:#d93025;font-weight:bold;">M:</span> ${student.motherName}</td>
+                            <td><b>${student.gender || "N/A"}</b></td>
+                            <td class="b-name">${student.branch}</td>
+                            <td style="font-weight:bold;">${dobFmt}</td>
+                            <td>${student.mobile}<br><span style="font-size:11px; color:#555;">${student.email}</span></td>
+                            <td class="addr-cell">${displayAddr}</td>
+                            <td class="sig-col" style="display:none; width:150px;"></td>
+                            <td>
+                                <button class="action-btn edit-btn" title="Edit" onclick="openEditModal('${student.key}')"><i class="fas fa-pen"></i></button>
+                                <button class="action-btn print-ind-btn" title="Print Receipt" onclick="printSingleDoc('${student.key}', 'receipt')"><i class="fas fa-print"></i></button>
+                                <button class="action-btn doc-ind-btn" title="1-Page Photo+Aadhaar+Admit" onclick="printSingleDoc('${student.key}', 'combined')"><i class="fas fa-id-card"></i></button>
+                                <button class="action-btn delete-btn" title="Delete" onclick="deleteStudent('${student.key}')"><i class="fas fa-trash"></i></button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                        sno++;
+                        totalCounter++;
+                    });
+
+                    document.getElementById('totalCount').innerHTML = `<i class="fas fa-users"></i> Total Records: ${totalCounter}`;
+                    document.getElementById('st-total').innerText = totalCounter;
+                    document.getElementById('st-photo').innerText = countPhoto;
+                    document.getElementById('st-aadhaar').innerText = countAadhaar;
+                    document.getElementById('st-admit').innerText = countAdmit;
+                    document.getElementById('st-missing').innerText = countMissing;
+
+                    // Refresh quick search result if open
+                    if (activeQuickStudentKey && studentsData[activeQuickStudentKey]) {
+                        renderQuickStudentCard(activeQuickStudentKey);
+                    }
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; color:red; font-weight:bold;">No Student Data Found!</td></tr>';
+                    document.getElementById('totalCount').innerHTML = `<i class="fas fa-users"></i> Total Records: 0`;
+                }
+
+                isDataLoaded = true;
+                syncScreenVisibility();
+            });
+        };
+
+        // --- QUICK ENROLLMENT SEARCH & INDIVIDUAL PRINT ---
+        window.searchByEnrollment = function() {
+            const query = document.getElementById('quickEnrollInput').value.trim().toUpperCase();
+            const errEl = document.getElementById('quickEnrollError');
+            const resEl = document.getElementById('quickStudentResult');
+
+            if (!query) {
+                errEl.innerText = "Kripya Enrollment Number dalein!";
+                resEl.style.display = 'none';
+                activeQuickStudentKey = null;
+                return;
+            }
+
+            let found = sortedStudentsArray.find(s => (s.enrollmentNo || "").toString().trim().toUpperCase() === query);
+            if (!found) {
+                found = sortedStudentsArray.find(s => (s.enrollmentNo || "").toString().trim().toUpperCase().includes(query));
+            }
+
+            if (!found) {
+                errEl.innerText = `Enrollment No "${query}" database me nahi mila!`;
+                resEl.style.display = 'none';
+                activeQuickStudentKey = null;
+                return;
+            }
+
+            errEl.innerText = "";
+            activeQuickStudentKey = found.key;
+            renderQuickStudentCard(found.key);
+        };
+
+        function renderQuickStudentCard(key) {
+            const s = studentsData[key];
+            if (!s) return;
+            const addrObj = getParsedAddress(s);
+            document.getElementById('qsInfoBox').innerHTML = `
+                <div><strong>Enrollment No:</strong> <span style="font-size:15px; color:#d93025; font-weight:900;">${s.enrollmentNo}</span></div>
+                <div><strong>Student Name:</strong> ${s.studentName} (${s.gender || 'N/A'})</div>
+                <div><strong>Branch:</strong> ${s.branch}</div>
+                <div><strong>Father / Mother:</strong> ${s.fatherName} / ${s.motherName}</div>
+                <div><strong>DOB / Mobile:</strong> ${formatDobStrict(s.dob)} | ${s.mobile}</div>
+                <div><strong>Aadhaar:</strong> ${formatAadhaar(s.aadhaar)}</div>
+                <div><strong>Address:</strong> ${addrObj.v !== "N/A" ? `${addrObj.v}, ${addrObj.teh}, ${addrObj.dist} - ${addrObj.pin}` : addrObj.full}</div>
+            `;
+
+            document.getElementById('qs-img-photo').src = hasValidImg(s.studentPhoto) ? s.studentPhoto : 'https://via.placeholder.com/100?text=No+Photo';
+            document.getElementById('qs-img-aadhaar').src = hasValidImg(s.aadhaarPhoto) ? s.aadhaarPhoto : 'https://via.placeholder.com/100?text=No+Aadhaar';
+            document.getElementById('qs-img-admit').src = hasValidImg(s.admitCardPhoto) ? s.admitCardPhoto : 'https://via.placeholder.com/100?text=No+Admit';
+
+            document.getElementById('quickStudentResult').style.display = 'block';
+        }
+
+        window.clearQuickSearch = function() {
+            document.getElementById('quickEnrollInput').value = "";
+            document.getElementById('quickEnrollError').innerText = "";
+            document.getElementById('quickStudentResult').style.display = 'none';
+            activeQuickStudentKey = null;
+        };
+
+        window.printQuickStudent = function(type) {
+            if (!activeQuickStudentKey) { alert("Pehle student search karein!"); return; }
+            printSingleDoc(activeQuickStudentKey, type);
+        };
+
+        window.editQuickStudent = function() {
+            if (!activeQuickStudentKey) return;
+            openEditModal(activeQuickStudentKey);
+        };
+
+        window.previewQuickDoc = function(docType) {
+            if (!activeQuickStudentKey) return;
+            openImgPreview(activeQuickStudentKey, docType);
+        };
+
+        // --- IMAGE LIGHTBOX PREVIEW ---
+        window.openImgPreview = function(key, docType) {
+            const s = studentsData[key];
+            if (!s) return;
+            let src = "", title = "";
+            if (docType === 'photo') {
+                src = hasValidImg(s.studentPhoto) ? s.studentPhoto : 'https://via.placeholder.com/300?text=No+Photo';
+                title = `${s.studentName} (${s.enrollmentNo}) — STUDENT PHOTO`;
+            } else if (docType === 'aadhaar') {
+                src = hasValidImg(s.aadhaarPhoto) ? s.aadhaarPhoto : 'https://via.placeholder.com/300?text=No+Aadhaar';
+                title = `${s.studentName} (${s.enrollmentNo}) — AADHAAR CARD`;
+            } else {
+                src = hasValidImg(s.admitCardPhoto) ? s.admitCardPhoto : 'https://via.placeholder.com/300?text=No+Admit+Card';
+                title = `${s.studentName} (${s.enrollmentNo}) — ADMIT CARD`;
+            }
+            document.getElementById('imgPreviewTitle').innerText = title;
+            document.getElementById('imgPreviewEl').src = src;
+            document.getElementById('imgPreviewModal').style.display = 'flex';
+        };
+
+        window.closeImgPreview = function() {
+            document.getElementById('imgPreviewModal').style.display = 'none';
+        };
+
+        // --- HTML TEMPLATES FOR 1-PAGE PRINTS ---
+        function buildReceiptPageHTML(data) {
+            let fmtAad = formatAadhaar(data.aadhaar);
+            let addrObj = getParsedAddress(data);
+            let dobFmt = formatDobStrict(data.dob);
+            let stuImg = hasValidImg(data.studentPhoto) ? data.studentPhoto : 'https://via.placeholder.com/120?text=No+Photo';
+            let aadImg = hasValidImg(data.aadhaarPhoto) ? data.aadhaarPhoto : 'https://via.placeholder.com/200?text=No+Aadhaar';
+            let admImg = hasValidImg(data.admitCardPhoto) ? data.admitCardPhoto : 'https://via.placeholder.com/200?text=No+Admit+Card';
+
+            return `
+            <div class="print-page">
+                <h2 class="p-heading">GOVT. POLYTECHNIC, GONDA<span>STUDENT REGISTRATION RECEIPT</span></h2>
+                <div class="pdf-photo-wrapper">
+                    <div><img src="${stuImg}" style="width:78px;"><div class="title">STUDENT PHOTO</div></div>
+                    <div><img src="${aadImg}" style="width:140px;"><div class="title">AADHAAR ID</div></div>
+                    <div><img src="${admImg}" style="width:140px;"><div class="title">ADMIT CARD</div></div>
+                </div>
+                <div class="pdf-row"><span class="pdf-label">Branch:</span> <span>${data.branch || 'N/A'}</span></div>
+                <div class="pdf-row"><span class="pdf-label">Enrollment No:</span> <span style="font-weight:900;">${data.enrollmentNo || 'N/A'}</span></div>
+                <div class="pdf-row"><span class="pdf-label">Aadhaar No:</span> <span style="font-family:monospace; font-weight:900; font-size:13px; color:#d93025;">${fmtAad}</span></div>
+                <div class="pdf-row"><span class="pdf-label">Student Name:</span> <span style="font-weight:900;">${data.studentName || 'N/A'}</span></div>
+                <div class="pdf-row"><span class="pdf-label">Gender:</span> <span>${data.gender || 'N/A'}</span></div>
+                <div class="pdf-row"><span class="pdf-label">Father's Name:</span> <span>${data.fatherName || 'N/A'}</span></div>
+                <div class="pdf-row"><span class="pdf-label">Mother's Name:</span> <span>${data.motherName || 'N/A'}</span></div>
+                <div class="pdf-row"><span class="pdf-label">Date of Birth:</span> <span>${dobFmt}</span></div>
+                <div class="pdf-row"><span class="pdf-label">Mobile No:</span> <span>${data.mobile || 'N/A'}</span></div>
+                <div class="pdf-row"><span class="pdf-label">Email ID:</span> <span>${data.email || 'N/A'}</span></div>
+
+                <div class="address-box">
+                    <div style="font-weight:900; border-bottom:1px solid #bbb; padding-bottom:3px; margin-bottom:6px;">ADDRESS DETAILS</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:12px;">
+                        <div style="flex:1;"><strong>Village/Locality:</strong> ${addrObj.v}</div>
+                        <div style="flex:1;"><strong>Post Office:</strong> ${addrObj.po}</div>
+                        <div style="flex:1;"><strong>Block:</strong> ${addrObj.blk}</div>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:5px;">
+                        <div style="flex:1;"><strong>Tehsil:</strong> ${addrObj.teh}</div>
+                        <div style="flex:1;"><strong>District:</strong> ${addrObj.dist}</div>
+                        <div style="flex:1;"><strong>State:</strong> ${addrObj.st} - <strong>${addrObj.pin}</strong></div>
+                    </div>
+                </div>
+
+                <div style="margin-top:10px;">
+                    <div style="font-weight:900; font-size:13px; margin-bottom:4px;">ENROLLED SUBJECTS</div>
+                    <table class="pdf-sub-table">
+                        <tr><th style="width:30px;">#</th><th>Subject Name</th></tr>
+                        <tr><td>1</td><td>${data.sub1 || 'N/A'}</td></tr>
+                        <tr><td>2</td><td>${data.sub2 || 'N/A'}</td></tr>
+                        <tr><td>3</td><td>${data.sub3 || 'N/A'}</td></tr>
+                        <tr><td>4</td><td>${data.sub4 || 'N/A'}</td></tr>
+                        ${data.sub5 && data.sub5.trim() !== "" ? `<tr><td>5</td><td>${data.sub5}</td></tr>` : ''}
+                    </table>
+                </div>
+
+                <div class="pdf-signatures">
+                    <div class="sig">Student Signature</div>
+                    <div class="sig">Verifying Officer</div>
+                </div>
+                <p style="text-align:center; margin-top:10px; font-size:10px; font-weight:bold; color:#333;">This is a system generated document. Govt. Polytechnic, Gonda. | <strong>Designed By ROHIT KUMAR</strong></p>
+            </div>`;
+        }
+
+        // 1 PAGE = 1 STUDENT (PHOTO + AADHAAR + ADMIT CARD)
+        function buildCombinedDocPageHTML(data) {
+            let stuImg = hasValidImg(data.studentPhoto) ? data.studentPhoto : 'https://via.placeholder.com/150?text=No+Photo';
+            let aadImg = hasValidImg(data.aadhaarPhoto) ? data.aadhaarPhoto : 'https://via.placeholder.com/300?text=No+Aadhaar';
+            let admImg = hasValidImg(data.admitCardPhoto) ? data.admitCardPhoto : 'https://via.placeholder.com/400?text=No+Admit+Card';
+
+            return `
+            <div class="print-page">
+                <h2 class="p-heading">GOVT. POLYTECHNIC, GONDA<span>STUDENT DOCUMENT SHEET (PHOTO • AADHAAR • ADMIT CARD)</span></h2>
+                <div class="doc-meta-bar">
+                    <div><strong>Enrollment No:</strong> ${data.enrollmentNo || 'N/A'}</div>
+                    <div><strong>Student Name:</strong> ${data.studentName || 'N/A'}</div>
+                    <div><strong>Branch:</strong> ${data.branch || 'N/A'}</div>
+                    <div><strong>Father's Name:</strong> ${data.fatherName || 'N/A'}</div>
+                    <div><strong>Aadhaar No:</strong> ${formatAadhaar(data.aadhaar)}</div>
+                    <div><strong>Mobile / DOB:</strong> ${data.mobile || 'N/A'} | ${formatDobStrict(data.dob)}</div>
+                </div>
+
+                <div class="doc-top-split">
+                    <div class="doc-photo-box">
+                        <div class="doc-box-title">STUDENT PHOTO</div>
+                        <img src="${stuImg}" alt="Student Photo">
+                    </div>
+                    <div class="doc-aadhaar-side">
+                        <div class="doc-box-title">AADHAAR CARD</div>
+                        <img src="${aadImg}" alt="Aadhaar Card">
+                    </div>
+                </div>
+
+                <div class="doc-admit-full">
+                    <div class="doc-box-title">ADMIT CARD</div>
+                    <img src="${admImg}" alt="Admit Card">
+                </div>
+                <p style="text-align:center; margin:6px 0 0 0; font-size:10px; font-weight:bold; color:#333;">Govt. Polytechnic, Gonda | <strong>Designed By ROHIT KUMAR</strong></p>
+            </div>`;
+        }
+
+        // SINGLE DOCUMENT PAGE (ONLY ADMIT / ONLY AADHAAR / ONLY PHOTO)
+        function buildSingleDocPageHTML(data, docType) {
+            let title = "", imgSrc = "", extraClass = "";
+            if (docType === 'admit') {
+                title = "STUDENT ADMIT CARD";
+                imgSrc = hasValidImg(data.admitCardPhoto) ? data.admitCardPhoto : 'https://via.placeholder.com/400?text=No+Admit+Card';
+            } else if (docType === 'aadhaar') {
+                title = "STUDENT AADHAAR CARD";
+                imgSrc = hasValidImg(data.aadhaarPhoto) ? data.aadhaarPhoto : 'https://via.placeholder.com/400?text=No+Aadhaar+Card';
+            } else {
+                title = "STUDENT PHOTOGRAPH";
+                imgSrc = hasValidImg(data.studentPhoto) ? data.studentPhoto : 'https://via.placeholder.com/250?text=No+Photo';
+                extraClass = "single-photo-frame";
+            }
+
+            return `
+            <div class="print-page">
+                <h2 class="p-heading">GOVT. POLYTECHNIC, GONDA<span>${title}</span></h2>
+                <div class="doc-meta-bar">
+                    <div><strong>Enrollment No:</strong> ${data.enrollmentNo || 'N/A'}</div>
+                    <div><strong>Student Name:</strong> ${data.studentName || 'N/A'}</div>
+                    <div><strong>Branch:</strong> ${data.branch || 'N/A'}</div>
+                    <div><strong>Father's Name:</strong> ${data.fatherName || 'N/A'}</div>
+                </div>
+                <div class="single-doc-frame ${extraClass}">
+                    <img src="${imgSrc}" alt="${title}">
+                </div>
+                <p style="text-align:center; margin:6px 0 0 0; font-size:10px; font-weight:bold; color:#333;">Govt. Polytechnic, Gonda | <strong>Designed By ROHIT KUMAR</strong></p>
+            </div>`;
+        }
+
+        // BULK PHOTO GRID SHEET
+        function buildPhotoGridHTML(dataArray, branchLabel) {
+            let cards = dataArray.map((s, idx) => {
+                let stuImg = hasValidImg(s.studentPhoto) ? s.studentPhoto : 'https://via.placeholder.com/120?text=No+Photo';
+                return `
+                <div class="photo-sheet-card">
+                    <img src="${stuImg}" alt="Photo">
+                    <div class="ps-name">${idx + 1}. ${s.studentName || 'N/A'}</div>
+                    <div class="ps-enr">${s.enrollmentNo || 'N/A'}</div>
+                    <div style="font-size:9px; color:#444;">${s.branch || ''}</div>
+                </div>`;
+            }).join('');
+
+            return `
+            <div class="print-page" style="page-break-inside: auto; break-inside: auto;">
+                <h2 class="p-heading">GOVT. POLYTECHNIC, GONDA<span>STUDENT PHOTO SHEET — ${branchLabel || "ALL BRANCHES"}</span></h2>
+                <div class="photo-sheet-grid">${cards}</div>
+                <p style="text-align:center; margin:8px 0 0 0; font-size:10px; font-weight:bold; color:#333;">Govt. Polytechnic, Gonda | <strong>Designed By ROHIT KUMAR</strong></p>
+            </div>`;
+        }
+
+        function triggerUniversalPrint(htmlContent, delayMs = 700) {
+            const area = document.getElementById('universal-print-area');
+            area.innerHTML = htmlContent;
+            document.body.className = 'print-universal';
+            setTimeout(() => {
+                window.print();
+                document.body.className = '';
+                area.innerHTML = '';
+            }, delayMs);
+        }
+
+        // --- PRINT SINGLE STUDENT (RECEIPT / COMBINED / ADMIT / AADHAAR / PHOTO) ---
+        window.printSingleDoc = function(key, type) {
+            const data = studentsData[key];
+            if (!data) { alert("Student record not found!"); return; }
+            let html = "";
+            if (type === 'receipt') html = buildReceiptPageHTML(data);
+            else if (type === 'combined') html = buildCombinedDocPageHTML(data);
+            else html = buildSingleDocPageHTML(data, type);
+            triggerUniversalPrint(html, 500);
+        };
+
+        // --- BULK PDF PRINT (ALL STUDENTS OR BRANCH-WISE) ---
+        window.printBulkPDF = function(type) {
+            const selectedBranch = document.getElementById('bulkBranchSelect').value.toUpperCase();
+            let list = selectedBranch === ""
+                ? sortedStudentsArray
+                : sortedStudentsArray.filter(s => s.branch && s.branch.toUpperCase().includes(selectedBranch));
+
+            if (list.length === 0) {
+                alert("Is branch me koi student data nahi mila!");
+                return;
+            }
+
+            let html = "";
+            if (type === 'photosheet') {
+                html = buildPhotoGridHTML(list, selectedBranch || "ALL BRANCHES");
+            } else {
+                list.forEach(s => {
+                    if (type === 'receipt') html += buildReceiptPageHTML(s);
+                    else if (type === 'combined') html += buildCombinedDocPageHTML(s);
+                    else html += buildSingleDocPageHTML(s, type);
+                });
+            }
+
+            triggerUniversalPrint(html, list.length > 20 ? 1200 : 800);
+        };
+
+        // --- PRINT 8 (ALL STUDENTS RECEIPTS) ---
+        window.printAllStudentsData = function() {
+            if (sortedStudentsArray.length === 0) { alert("No student data!"); return; }
+            let html = sortedStudentsArray.map(s => buildReceiptPageHTML(s)).join('');
+            triggerUniversalPrint(html, sortedStudentsArray.length > 20 ? 1200 : 800);
+        };
+
+        // --- TABLE SEARCH & MISSING DOC FILTER ---
+        window.filterTable = function() {
+            let input = document.getElementById("searchInput").value.toUpperCase();
+            let docFilter = document.getElementById("missingDocFilter").value;
+            let table = document.getElementById("studentTable");
+            let tr = table.getElementsByTagName("tr");
+
+            for (let i = 1; i < tr.length; i++) {
+                if (tr[i].classList.contains('branch-header-row')) continue;
+                let rowText = tr[i].innerText.toUpperCase();
+                let matchesText = rowText.includes(input);
+
+                let matchesDoc = true;
+                if (docFilter === 'missing_any') {
+                    matchesDoc = (tr[i].dataset.hasPhoto === "0" || tr[i].dataset.hasAadhaar === "0" || tr[i].dataset.hasAdmit === "0");
+                } else if (docFilter === 'missing_photo') {
+                    matchesDoc = (tr[i].dataset.hasPhoto === "0");
+                } else if (docFilter === 'missing_aadhaar') {
+                    matchesDoc = (tr[i].dataset.hasAadhaar === "0");
+                } else if (docFilter === 'missing_admit') {
+                    matchesDoc = (tr[i].dataset.hasAdmit === "0");
+                }
+
+                tr[i].style.display = (matchesText && matchesDoc) ? "" : "none";
+            }
+        };
+
+        function filterTableDirect(inputStr) {
+            let input = inputStr.toUpperCase();
+            let table = document.getElementById("studentTable");
+            let tr = table.getElementsByTagName("tr");
+            for (let i = 1; i < tr.length; i++) {
+                if (tr[i].classList.contains('branch-header-row')) {
+                    tr[i].style.display = "";
+                    continue;
+                }
+                tr[i].style.display = tr[i].innerText.toUpperCase().includes(input) ? "" : "none";
+            }
+        }
+
+        // --- BRANCH FILTER FOR TABLE PRINT & EXCEL ---
+        window.showBranchFilter = function(mode, actionType) {
+            currentPrintMode = mode;
+            currentActionType = actionType;
+            document.getElementById('customExcelDiv').style.display = 'none';
+            document.getElementById('branchFilterDiv').style.display = 'block';
+
+            const btn = document.getElementById('proceedActionBtn');
+            if (actionType === 'excel') {
+                btn.innerHTML = "<i class='fas fa-file-excel'></i> Export Excel";
+                btn.onclick = executeBranchExcel;
+            } else {
+                btn.innerHTML = "<i class='fas fa-print'></i> Proceed to Print";
+                btn.onclick = executeBranchPrint;
+            }
+        };
+
+        window.triggerTablePrint = function(mode) {
+            document.body.className = 'print-table';
+            const sigCols = document.querySelectorAll('.sig-col');
+            sigCols.forEach(col => col.style.display = 'none');
+
+            if (mode === 'basic') document.body.classList.add('print-basic');
+            if (mode === 'contact') document.body.classList.add('print-contact');
+            if (mode === 'nophoto') document.body.classList.add('print-nophoto');
+            if (mode === 'signature') {
+                document.body.classList.add('print-nophoto');
+                sigCols.forEach(col => col.style.display = 'table-cell');
+            }
+
+            setTimeout(() => {
+                window.print();
+                document.body.className = '';
+                sigCols.forEach(col => col.style.display = 'none');
+                filterTableDirect("");
+            }, 500);
+        };
+
+        window.executeBranchPrint = function() {
+            let selectedBranch = document.getElementById("printBranchSelect").value.toUpperCase();
+            let table = document.getElementById("studentTable");
+            let tr = table.getElementsByTagName("tr");
+
+            for (let i = 1; i < tr.length; i++) {
+                if (tr[i].classList.contains('branch-header-row')) {
+                    tr[i].style.display = (selectedBranch === "" || tr[i].innerText.toUpperCase().includes(selectedBranch)) ? "" : "none";
+                    continue;
+                }
+                let branchCell = tr[i].querySelector(".b-name");
+                if (branchCell) {
+                    tr[i].style.display = (selectedBranch === "" || branchCell.innerText.toUpperCase().includes(selectedBranch)) ? "" : "none";
+                }
+            }
+            document.getElementById('branchFilterDiv').style.display = 'none';
+            triggerTablePrint(currentPrintMode);
+        };
+
+        // --- EXCEL EXPORTS (9, 10, 11, 12) ---
+        window.exportExcelAll = function() {
+            generateNativeExcel(sortedStudentsArray, "All_Students_Data.xls");
+        };
+
+        window.executeBranchExcel = function() {
+            let selectedBranch = document.getElementById("printBranchSelect").value.toUpperCase();
+            let filteredData = selectedBranch === "" ? sortedStudentsArray : sortedStudentsArray.filter(s => s.branch && s.branch.toUpperCase().includes(selectedBranch));
+            document.getElementById('branchFilterDiv').style.display = 'none';
+            if (filteredData.length === 0) { alert("No data found for this branch."); return; }
+            generateNativeExcel(filteredData, `BranchData_${selectedBranch || "All"}.xls`);
+        };
+
+        window.openCustomExcelPanel = function(mode) {
+            customExcelMode = mode;
+            document.getElementById('branchFilterDiv').style.display = 'none';
+            document.getElementById('customExcelDiv').style.display = 'block';
+            if (mode === 'branch') {
+                document.getElementById('customExcelBranchBox').style.display = 'block';
+                document.getElementById('customExcelTitle').innerHTML = "<i class='fas fa-file-excel'></i> Custom Excel Export (Branch-Wise) — Select Branch & Columns";
+            } else {
+                document.getElementById('customExcelBranchBox').style.display = 'none';
+                document.getElementById('customExcelTitle').innerHTML = "<i class='fas fa-file-excel'></i> Custom Excel Export (All Data) — Select Columns";
+            }
+        };
+
+        window.toggleAllCustomCols = function(checkState) {
+            document.querySelectorAll('#customColCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = checkState);
+        };
+
+        window.executeCustomExcel = function() {
+            const checkedBoxes = Array.from(document.querySelectorAll('#customColCheckboxes input[type="checkbox"]:checked'));
+            if (checkedBoxes.length === 0) { alert("Kam se kam 1 option select karein!"); return; }
+            const selectedCols = checkedBoxes.map(cb => cb.value);
+
+            let dataToExport = sortedStudentsArray;
+            let filename = "Custom_Students_Data.xls";
+
+            if (customExcelMode === 'branch') {
+                let selectedBranch = document.getElementById("customExcelBranchSelect").value.toUpperCase();
+                dataToExport = selectedBranch === "" ? sortedStudentsArray : sortedStudentsArray.filter(s => s.branch && s.branch.toUpperCase().includes(selectedBranch));
+                if (dataToExport.length === 0) { alert("No data found for this branch."); return; }
+                filename = `Custom_BranchData_${selectedBranch || "All"}.xls`;
+            }
+
+            const colConfig = {
+                sno:          { label: "S.No",             text: false, get: (s, idx) => idx + 1 },
+                enrollmentNo: { label: "Enrollment No",    text: true,  get: (s) => s.enrollmentNo || "N/A" },
+                aadhaar:      { label: "Aadhaar Number",   text: true,  get: (s) => s.aadhaar || "" },
+                studentName:  { label: "Student Name",     text: false, get: (s) => s.studentName || "N/A" },
+                gender:       { label: "Gender",           text: false, get: (s) => s.gender || "N/A" },
+                branch:       { label: "Branch",           text: false, get: (s) => s.branch || "N/A" },
+                fatherName:   { label: "Father's Name",    text: false, get: (s) => s.fatherName || "N/A" },
+                motherName:   { label: "Mother's Name",    text: false, get: (s) => s.motherName || "N/A" },
+                dob:          { label: "DOB",              text: true,  get: (s) => formatDobStrict(s.dob) },
+                mobile:       { label: "Mobile",           text: true,  get: (s) => s.mobile || "N/A" },
+                email:        { label: "Email",            text: false, get: (s) => s.email || "N/A" },
+                fullAddress:  { label: "Full Address",     text: false, get: (s, i, addr) => addr.v !== "N/A" ? `${addr.v}, PO: ${addr.po}, Block: ${addr.blk}, Tehsil: ${addr.teh}, Dist: ${addr.dist}, ${addr.st} - ${addr.pin}` : addr.full },
+                village:      { label: "Village/Locality", text: false, get: (s, i, addr) => addr.v },
+                postOffice:   { label: "Post Office",      text: false, get: (s, i, addr) => addr.po },
+                block:        { label: "Block",            text: false, get: (s, i, addr) => addr.blk },
+                tehsil:       { label: "Tehsil",           text: false, get: (s, i, addr) => addr.teh },
+                district:     { label: "District",         text: false, get: (s, i, addr) => addr.dist },
+                state:        { label: "State",            text: false, get: (s, i, addr) => addr.st },
+                pincode:      { label: "Pincode",          text: true,  get: (s, i, addr) => addr.pin },
+                sub1:         { label: "Subject 1",        text: false, get: (s) => s.sub1 || "N/A" },
+                sub2:         { label: "Subject 2",        text: false, get: (s) => s.sub2 || "N/A" },
+                sub3:         { label: "Subject 3",        text: false, get: (s) => s.sub3 || "N/A" },
+                sub4:         { label: "Subject 4",        text: false, get: (s) => s.sub4 || "N/A" },
+                sub5:         { label: "Subject 5",        text: false, get: (s) => s.sub5 || "N/A" },
+                timestamp:    { label: "Timestamp",        text: true,  get: (s) => s.timestamp || "N/A" }
+            };
+
+            let tableHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>td { mso-number-format:"\\@"; border: .5pt solid windowtext; } th { background-color: #DDDDDD; border: .5pt solid windowtext; font-weight: bold; }</style></head><body><table>';
+            tableHtml += '<thead><tr>' + selectedCols.map(c => `<th>${colConfig[c].label}</th>`).join('') + '</tr></thead><tbody>';
+
+            dataToExport.forEach((s, idx) => {
+                let addrObj = getParsedAddress(s);
+                tableHtml += '<tr>';
+                selectedCols.forEach(c => {
+                    let cfg = colConfig[c];
+                    let val = cfg.get(s, idx, addrObj);
+                    let styleAttr = cfg.text ? ' style="mso-number-format:\'\\@\';"' : '';
+                    tableHtml += `<td${styleAttr}>${val}</td>`;
+                });
+                tableHtml += '</tr>';
+            });
+
+            tableHtml += '</tbody></table></body></html>';
+            downloadExcelBlob(tableHtml, filename);
+            document.getElementById('customExcelDiv').style.display = 'none';
+        };
+
+        function generateNativeExcel(dataArray, filename) {
+            let tableHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>td { mso-number-format:"\\@"; border: .5pt solid windowtext; } th { background-color: #DDDDDD; border: .5pt solid windowtext; font-weight: bold; }</style></head><body><table>';
+            tableHtml += '<thead><tr><th>Enrollment No</th><th>Aadhaar Number</th><th>Student Name</th><th>Gender</th><th>Branch</th><th>Father\'s Name</th><th>Mother\'s Name</th><th>DOB</th><th>Mobile</th><th>Email</th><th>Village/Locality</th><th>Post Office</th><th>Block</th><th>Tehsil</th><th>District</th><th>State</th><th>Pincode</th><th>Subject 1</th><th>Subject 2</th><th>Subject 3</th><th>Subject 4</th><th>Subject 5</th><th>Timestamp</th></tr></thead><tbody>';
+
+            dataArray.forEach(s => {
+                let aad = s.aadhaar || "";
+                let addrObj = getParsedAddress(s);
+                let dobFmt = formatDobStrict(s.dob);
+                tableHtml += `<tr>
+                    <td>${s.enrollmentNo}</td>
+                    <td style="mso-number-format:'\\@';">${aad}</td>
+                    <td>${s.studentName}</td>
+                    <td>${s.gender || 'N/A'}</td>
+                    <td>${s.branch}</td>
+                    <td>${s.fatherName}</td>
+                    <td>${s.motherName}</td>
+                    <td style="mso-number-format:'\\@';">${dobFmt}</td>
+                    <td style="mso-number-format:'\\@';">${s.mobile}</td>
+                    <td>${s.email}</td>
+                    <td>${addrObj.v}</td>
+                    <td>${addrObj.po}</td>
+                    <td>${addrObj.blk}</td>
+                    <td>${addrObj.teh}</td>
+                    <td>${addrObj.dist}</td>
+                    <td>${addrObj.st}</td>
+                    <td style="mso-number-format:'\\@';">${addrObj.pin}</td>
+                    <td>${s.sub1 || 'N/A'}</td>
+                    <td>${s.sub2 || 'N/A'}</td>
+                    <td>${s.sub3 || 'N/A'}</td>
+                    <td>${s.sub4 || 'N/A'}</td>
+                    <td>${s.sub5 || 'N/A'}</td>
+                    <td>${s.timestamp || ''}</td>
+                </tr>`;
+            });
+            tableHtml += '</tbody></table></body></html>';
+            downloadExcelBlob(tableHtml, filename);
+        }
+
+        function downloadExcelBlob(htmlStr, filename) {
+            let blob = new Blob([htmlStr], { type: 'application/vnd.ms-excel' });
+            let dl = document.createElement("a");
+            dl.download = filename;
+            dl.href = window.URL.createObjectURL(blob);
+            dl.style.display = "none";
+            document.body.appendChild(dl);
+            dl.click();
+            document.body.removeChild(dl);
+        }
+
+        // --- EDIT & DELETE ---
+        window.deleteStudent = function(key) {
+            if (confirm(`⚠ Delete ${key}? This action cannot be undone.`)) {
+                remove(ref(database, 'students/' + key)).then(() => {
+                    if (activeQuickStudentKey === key) clearQuickSearch();
+                    alert("Deleted Successfully!");
+                });
+            }
+        };
+
+        window.openEditModal = function(key) {
+            let s = studentsData[key];
+            if (!s) return;
+            document.getElementById('edit-enrollKey').value = key;
+            document.getElementById('edit-enroll').value = s.enrollmentNo;
+
+            let brSelect = document.getElementById('edit-branch');
+            let foundBranch = Array.from(brSelect.options).some(opt => opt.value === s.branch);
+            if (foundBranch) {
+                brSelect.value = s.branch;
+            } else {
+                let newOpt = document.createElement('option');
+                newOpt.value = s.branch; newOpt.innerText = s.branch;
+                brSelect.appendChild(newOpt); brSelect.value = s.branch;
+            }
+
+            document.getElementById('edit-name').value = s.studentName || "";
+            document.getElementById('edit-aadhaar').value = s.aadhaar || "";
+            document.getElementById('edit-gender').value = s.gender || "MALE";
+            document.getElementById('edit-father').value = s.fatherName || "";
+            document.getElementById('edit-mother').value = s.motherName || "";
+            document.getElementById('edit-mobile').value = s.mobile || "";
+            document.getElementById('edit-email').value = s.email || "";
+            document.getElementById('edit-dob').value = formatDobStrict(s.dob);
+
+            let addrObj = getParsedAddress(s);
+            document.getElementById('edit-village').value = addrObj.v !== "N/A" ? addrObj.v : "";
+            document.getElementById('edit-po').value = addrObj.po !== "N/A" ? addrObj.po : "";
+            document.getElementById('edit-block').value = addrObj.blk !== "N/A" ? addrObj.blk : "";
+            document.getElementById('edit-tehsil').value = addrObj.teh !== "N/A" ? addrObj.teh : "";
+            document.getElementById('edit-dist').value = addrObj.dist !== "N/A" ? addrObj.dist : "";
+            document.getElementById('edit-state').value = addrObj.st !== "N/A" ? addrObj.st : "";
+            document.getElementById('edit-pin').value = addrObj.pin !== "N/A" ? addrObj.pin : "";
+
+            document.getElementById('edit-s1').value = s.sub1 || "";
+            document.getElementById('edit-s2').value = s.sub2 || "";
+            document.getElementById('edit-s3').value = s.sub3 || "";
+            document.getElementById('edit-s4').value = s.sub4 || "";
+            document.getElementById('edit-s5').value = s.sub5 || "";
+
+            document.getElementById('editModal').style.display = 'flex';
+        };
+
+        window.closeEditModal = function() {
+            document.getElementById('editModal').style.display = 'none';
+        };
+
+        window.saveEditedData = function() {
+            let key = document.getElementById('edit-enrollKey').value;
+            let dobInput = document.getElementById('edit-dob').value;
+            let safeDob = dobInput.replace(/\//g, "-");
+
+            const upData = {
+                branch: document.getElementById('edit-branch').value,
+                studentName: document.getElementById('edit-name').value.toUpperCase(),
+                aadhaar: document.getElementById('edit-aadhaar').value,
+                gender: document.getElementById('edit-gender').value,
+                fatherName: document.getElementById('edit-father').value.toUpperCase(),
+                motherName: document.getElementById('edit-mother').value.toUpperCase(),
+                mobile: document.getElementById('edit-mobile').value,
+                email: document.getElementById('edit-email').value.toUpperCase(),
+                dob: safeDob,
+                village: document.getElementById('edit-village').value.toUpperCase(),
+                postOffice: document.getElementById('edit-po').value.toUpperCase(),
+                block: document.getElementById('edit-block').value.toUpperCase(),
+                tehsil: document.getElementById('edit-tehsil').value.toUpperCase(),
+                district: document.getElementById('edit-dist').value.toUpperCase(),
+                state: document.getElementById('edit-state').value.toUpperCase(),
+                pincode: document.getElementById('edit-pin').value,
+                sub1: document.getElementById('edit-s1').value.toUpperCase(),
+                sub2: document.getElementById('edit-s2').value.toUpperCase(),
+                sub3: document.getElementById('edit-s3').value.toUpperCase(),
+                sub4: document.getElementById('edit-s4').value.toUpperCase(),
+                sub5: document.getElementById('edit-s5').value.toUpperCase()
+            };
+            update(ref(database, 'students/' + key), upData).then(() => {
+                alert("Updated Successfully!");
+                closeEditModal();
+            });
+        };
+
+        // Focus PIN input on load
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('pinInput').focus();
+        });
+    </script>
+</body>
+</html>
